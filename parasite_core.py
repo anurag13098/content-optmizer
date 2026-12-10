@@ -2,7 +2,7 @@
 Parasite SEO Repurposer — core logic.
 Pure Python, no external APIs, no paid keys, no LLM calls.
 Everything here is deterministic: same input -> same output,
-so it always works in a live demo / viva.
+so it always works in a live demo.
 
 Idea in one line:
   A new website takes months to rank on Google.
@@ -641,8 +641,174 @@ def generate_all(article, keyword, intent, link=""):
     return out
 
 
+def generate_optimized_article(article, keyword, intent, link="",
+                               gap_words=None):
+    """
+    Full-length optimized article, no API / no LLM.
+
+    The old platform outputs were short by design — 3 key sentences
+    turned into a post. This is different: it keeps (almost) every
+    sentence from the input, reorders them into themed sections,
+    and adds a title, intro, takeaways, FAQ and conclusion around
+    them. So a 1000-word input gives a ~1000-word output, not a
+    100-word summary.
+
+    Nothing is invented: every body sentence comes from the input.
+    Only the headings, takeaway labels and FAQ questions are new,
+    and they are built from the keyword / supporting keywords.
+    """
+    keyword = (keyword or "").strip()
+    article = (article or "").strip()
+    link = (link or "").strip()
+    sents = split_sentences(article)
+    if not sents:
+        return {"title": keyword, "body": "", "word_count": 0,
+                "input_word_count": 0, "sections": 0}
+    supporting = extract_keywords(article, keyword, top_n=8)
+    points = key_sentences(article, keyword, supporting, n=3)
+    codes, percents = extract_codes(article)
+    intent_label = INTENT_LABELS.get(intent, "General Article")
+
+    # Group every sentence under the first supporting keyword it
+    # mentions, so no sentence is dropped and each section has a theme.
+    # Sentences matching nothing go under "More details".
+    groups = {}   # keyword -> [sentences]
+    order = []
+    for s in sents:
+        low = s.lower()
+        found = None
+        for k in supporting:
+            if k in low:
+                found = k
+                break
+        if found is None:
+            found = "__more__"
+        if found not in groups:
+            groups[found] = []
+            order.append(found)
+        groups[found].append(s)
+
+    # Title: keyword first (good for SEO), under 60 chars if possible.
+    title = keyword
+    if len(title) < 60:
+        suffix = {"coupon": " — What Works and Where to Check",
+                  "review": " — An Honest Practical Review",
+                  "howto": " — A Practical Step-by-Step Guide",
+                  "general": " — What You Should Know"}.get(intent, "")
+        if len(title + suffix) <= 65:
+            title = title + suffix
+
+    lines = [f"# {title}", "",
+             f"*{intent_label} — optimized version of your original article.*",
+             ""]
+
+    # Intro: first sentence + what the article covers.
+    lines += ["## Introduction", "",
+              sents[0],
+              "",
+              f"This guide covers {keyword}: what it is, what to check "
+              f"before you use it, and the points most people miss. "
+              f"It is based on the original article below, reorganized "
+              f"so the important points are easy to find.",
+              ""]
+
+    # Key takeaways (short — these repeat key sentences on purpose,
+    # as a summary, the full text follows in the sections).
+    if points:
+        lines += ["## Key takeaways", ""]
+        for p in points:
+            lines.append(f"- {p}")
+        lines.append("")
+
+    # Themed sections, in the order the themes first appear.
+    for key in order:
+        heading = ("More details" if key == "__more__"
+                   else key.title())
+        # Make the heading carry the keyword once, in the first section.
+        if key == order[0] and keyword.lower() not in heading.lower():
+            heading = f"{keyword}: {heading}"
+        lines += [f"## {heading}", ""]
+        for s in groups[key]:
+            lines.append(s)
+            lines.append("")
+        # If a live gap word belongs to this theme, flag it as a
+        # point to cover — never invent the answer, just name the gap.
+        if gap_words:
+            missing = [g for g in gap_words if g in key]
+            if missing:
+                lines.append(f"> Note: readers also search for "
+                             f"'{', '.join(missing)}' — check the official "
+                             f"source for the current details before adding "
+                             f"a claim about it.")
+                lines.append("")
+
+    # Offer / codes — only what the article actually said.
+    lines += ["## The offer", ""]
+    if codes:
+        lines.append(f"Code mentioned in the original article: "
+                     f"{', '.join(codes)}.")
+    elif percents:
+        lines.append(f"Discount mentioned in the original article: "
+                     f"{', '.join(percents)} off.")
+    else:
+        lines.append("No specific code or discount is claimed in the "
+                     "original article — check the official site for the "
+                     "current offer, and do not trust a code you have "
+                     "not verified.")
+    lines.append("")
+
+    # FAQ — questions built from the keyword/intent, answers are
+    # the key sentences, not invented facts.
+    lines += ["## Frequently asked questions", ""]
+    if intent == "coupon":
+        faqs = [(f"Is there a working {keyword}?",
+                 points[0] if points else sents[0]),
+                (f"Where should I check {keyword} first?",
+                 "Check the official site first, then compare it with "
+                 "what coupon sites claim."),
+                (f"Why do some {keyword} codes not work?",
+                 points[1] if len(points) > 1 else sents[-1])]
+    elif intent == "howto":
+        faqs = [(f"How do I start with {keyword}?",
+                 points[0] if points else sents[0]),
+                (f"What should I check before I use {keyword}?",
+                 points[1] if len(points) > 1 else sents[-1]),
+                (f"What do most people get wrong about {keyword}?",
+                 "Skipping the terms and the official source — "
+                 "that is where most mistakes come from.")]
+    else:
+        faqs = [(f"What should I know about {keyword}?",
+                 points[0] if points else sents[0]),
+                (f"Is {keyword} worth it?",
+                 points[1] if len(points) > 1 else sents[-1]),
+                (f"Where can I verify the details?",
+                 "On the official site, and by comparing it with "
+                 "independent sources.")]
+    for q, a in faqs:
+        lines.append(f"### {q}")
+        lines.append("")
+        lines.append(a)
+        lines.append("")
+
+    lines += ["## Bottom line", "",
+              f"If you are looking into {keyword}, use the sections "
+              f"above as a checklist: check the official source, "
+              f"compare it with what others say, and do not trust a "
+              f"claim you have not verified.",
+              ""]
+    if link:
+        lines.append(f"Source link: {link}")
+        lines.append("")
+
+    body = "\n".join(lines)
+    return {"title": title, "body": body,
+            "word_count": len(words(body)),
+            "input_word_count": len(words(article)),
+            "sections": len(order)}
+
+
 def combined_markdown(article, keyword, intent, link, seo, ranking, outputs,
-                      live=None, gap_words=None):
+                      live=None, gap_words=None, optimized=None):
     lines = [f"# Content Optimizer — Parasite SEO Repurposer",
              f"",
              f"**Target keyword:** {keyword}",
@@ -670,6 +836,15 @@ def combined_markdown(article, keyword, intent, link, seo, ranking, outputs,
                 lines.append("Gap words in live titles not in your article: "
                              + ", ".join(gap_words))
         lines.append("")
+    if optimized:
+        lines += ["## Optimized article (full length, no API)",
+                  "",
+                  f"Input: {optimized['input_word_count']} words → "
+                  f"Output: {optimized['word_count']} words, "
+                  f"{optimized['sections']} sections.",
+                  "",
+                  optimized["body"],
+                  ""]
     lines += ["## Where to publish first",
              f""]
     for i, p in enumerate(ranking[:3], 1):

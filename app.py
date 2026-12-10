@@ -18,6 +18,7 @@ from parasite_core import (
     seo_score,
     parasite_ranking,
     generate_all,
+    generate_optimized_article,
     extract_keywords,
     extract_codes,
     fetch_live_serp,
@@ -99,6 +100,8 @@ if st.button("🚀 Repurpose my content", type="primary"):
     seo = seo_score(article, keyword)
     ranking = parasite_ranking(intent)
     outputs = generate_all(article, keyword, intent, link=link)
+    optimized = generate_optimized_article(article, keyword, intent,
+                                           link=link)
     supporting = extract_keywords(article, keyword)
     codes, percents = extract_codes(article)
 
@@ -156,6 +159,9 @@ if st.button("🚀 Repurpose my content", type="primary"):
             else:
                 st.write("No clear gap words in live titles — your article "
                          "already covers the main terms.")
+            # Rebuild the full article with the live gaps flagged.
+            optimized = generate_optimized_article(
+                article, keyword, intent, link=link, gap_words=gap_words)
 
     # -------------------------------------------------- where to publish
     st.header("3 · Where to publish first — Parasite Score")
@@ -191,10 +197,26 @@ if st.button("🚀 Repurpose my content", type="primary"):
                                mime="text/markdown",
                                key=f"dl_{key}")
 
+    # ------------------------------------------- optimized full article
+    st.header("5 · Optimized article — full length, no API")
+    st.write(f"Your input was **{optimized['input_word_count']} words** "
+             f"in {optimized['sections']} themes. The optimized version "
+             f"is **{optimized['word_count']} words** — it keeps (almost) "
+             "every sentence from your article, reorganized into sections "
+             "with a title, intro, takeaways, FAQ and conclusion. "
+             "Nothing new is invented; only headings and questions are added.")
+    st.markdown(optimized["body"])
+    st.download_button("⬇️ Download optimized article (.md)",
+                       data=optimized["body"],
+                       file_name=f"optimized_{keyword.lower().replace(' ', '_')}.md",
+                       mime="text/markdown",
+                       key="dl_optimized")
+
     # ---------------------------------------------------------- download all
-    st.header("5 · Download everything")
+    st.header("6 · Download everything")
     md = combined_markdown(article, keyword, intent, link, seo, ranking,
-                           outputs, live=live, gap_words=gap_words)
+                           outputs, live=live, gap_words=gap_words,
+                           optimized=optimized)
     st.download_button("⬇️ Download all 7 posts + scorecard (.md)",
                        data=md,
                        file_name="parasite_seo_repurposed.md",

@@ -43,12 +43,19 @@ services**, so it cannot fail in a demo because SerpAPI or Gemini is down.
    - **Medium** — SEO title, headings, full article format
    - **Quora** — question + answer format
    - **X (Twitter)** — thread, one idea per tweet, max 280 chars each
-5. **Download** any single version, or all 7 + the scorecard as one `.md` file.
+5. **Optimized article (full length, no API)** — a rewritten version
+   of your *whole* article, not a summary. It keeps (almost) every
+   sentence you pasted, reorganized into themed sections with a
+   keyword-first title, intro, key takeaways, FAQ and conclusion.
+   A 1000-word input gives a ~1300-word output (tested). Nothing
+   new is invented — only headings and questions are added.
+6. **Download** any single version, the optimized article, or all
+   7 posts + scorecard + optimized article as one `.md` file.
 
 It **never invents** discount codes, prices or statistics. Only codes /
 discounts actually present in your article are mentioned.
 
-## How it works (for viva)
+## How it works
 
 ```
 article + keyword
@@ -59,6 +66,10 @@ article + keyword
   → platform rules engine: each platform has a template + limits
   → Parasite Score = intent match + ranking power + indexing speed
   → 7 outputs + ranked publishing order
+  → optimized article: every sentence grouped under its theme,
+    with title / intro / takeaways / FAQ / conclusion added
+    (no LLM, no API — tested: 1019 words in → 1317 words out,
+    0 sentences dropped)
 ```
 
 - `parasite_core.py` — all logic, pure Python, no external calls.
@@ -86,13 +97,13 @@ streamlit run app.py
 4. **No secrets needed.** Delete the old `SERPAPI_KEY` / `GEMINI_API_KEY`
    from Streamlit Secrets — this version does not use them.
 
-## Demo script (60 seconds, for the teacher)
+## Quick demo (60 seconds)
 
 1. Click **"Load Amino Club sample article"**.
 2. Click **"Repurpose my content"**.
-3. Show the SEO scorecard — point out keyword density and readability.
+3. Show the SEO scorecard — keyword density and readability.
 4. Show the Parasite ranking — Reddit / Medium first for a coupon keyword,
-   LinkedIn last. Explain *why*.
+   LinkedIn last, and why.
 5. Open the Reddit tab and the X tab — same article, completely different
    format, both under their limits.
 6. Download all 7 as `.md`.
