@@ -50,6 +50,15 @@ st.markdown(
     section[data-testid="stSidebar"] button:hover {
         background: #2a2a2a !important; border-color: #525252 !important; }
     .stButton button { border-radius: 10px !important; }
+    /* Main-area secondary / download buttons: same dark style, so
+       labels like "How it works" are not white-on-white. */
+    .stButton button[kind="secondary"],
+    .stDownloadButton button {
+        background: #1f1f1f !important; color: #f5f5f5 !important;
+        border: 1px solid #333333 !important; border-radius: 10px !important; }
+    .stButton button[kind="secondary"]:hover,
+    .stDownloadButton button:hover {
+        background: #2a2a2a !important; border-color: #525252 !important; }
     .block-container { max-width: 1100px; padding-top: 2rem; }
     .eyebrow { letter-spacing: .18em; font-size: .75rem; font-weight: 700;
                text-transform: uppercase; color: #a3a3a3; }
