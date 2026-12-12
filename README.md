@@ -18,6 +18,11 @@ services**, so it cannot fail in a demo because SerpAPI or Gemini is down.
 
 ## What it does
 
+The app is multi-page, like a real product — **Home** (hero, step and
+feature cards), **Sign In** (demo sign-in card, no password stored),
+**Analyzer**, **Repurposer**, **History** (search, Export CSV, clear),
+and **Parasite Center** (platform cards, guide and FAQ).
+
 1. **Paste** a target keyword + your original article, pick the intent
    (Coupon / Deal, Review, How-to, General).
 2. **Live search check (optional, with offline fallback)** — tries a free
