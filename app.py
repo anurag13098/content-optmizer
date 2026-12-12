@@ -42,6 +42,14 @@ st.markdown(
     .stApp { background: #0a0a0a; color: #f5f5f5; }
     section[data-testid="stSidebar"] { background: #111111; }
     section[data-testid="stSidebar"] * { color: #f5f5f5 !important; }
+    /* Sidebar nav buttons: dark background so white labels are visible
+       (Streamlit's default button is white, which made them white-on-white). */
+    section[data-testid="stSidebar"] button {
+        background: #1f1f1f !important; color: #f5f5f5 !important;
+        border: 1px solid #333333 !important; border-radius: 10px !important; }
+    section[data-testid="stSidebar"] button:hover {
+        background: #2a2a2a !important; border-color: #525252 !important; }
+    .stButton button { border-radius: 10px !important; }
     .block-container { max-width: 1100px; padding-top: 2rem; }
     .eyebrow { letter-spacing: .18em; font-size: .75rem; font-weight: 700;
                text-transform: uppercase; color: #a3a3a3; }
